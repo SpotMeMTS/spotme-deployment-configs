@@ -1,15 +1,17 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: ${parameters['appname']}-db-init-test
+  name: ${parameters['appname']}-postgres-init
   namespace: ${parameters.namespace}
+  annotations:
+    strategy.spinnaker.io/recreate: "true"
 spec:
-  backoffLimit: 6
+  backoffLimit: 10
   template:
     spec:
       restartPolicy: Never
       containers:
-        - name: postgres-init
+        - name: init
           image: postgres:16-alpine
           env:
             - name: PGHOST
@@ -28,21 +30,23 @@ spec:
                 secretKeyRef:
                   name: ${parameters['appname']}-db-postgresql-account-postgres
                   key: password
-            - name: DB_NAME
-              value: spotme_test
           command:
             - /bin/sh
             - -ec
+          args:
             - |
-              until pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d postgres; do
+              set -eu
+
+              until pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE"; do
                 echo "Waiting for PostgreSQL..."
                 sleep 5
               done
 
-              if ! psql --no-align --tuples-only --dbname postgres \
-                --command "SELECT 1 FROM pg_database WHERE datname = '$DB_NAME'" | grep -qx 1; then
-                createdb --dbname postgres "$DB_NAME"
-              fi
+              for db in spotme_dev spotme_test spotme_prod; do
+                if ! psql --no-align --tuples-only --dbname postgres \
+                  --command "SELECT 1 FROM pg_database WHERE datname = '$db'" | grep -qx 1; then
+                  createdb --dbname postgres "$db"
+                fi
 
-              psql --no-align --tuples-only --dbname postgres \
-                --command "SELECT datname FROM pg_database WHERE datname = '$DB_NAME'"
+                echo "Database ready: $db"
+              done

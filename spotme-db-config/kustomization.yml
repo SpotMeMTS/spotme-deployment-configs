@@ -6,9 +6,7 @@ namespace: ${parameters.namespace}
 resources:
   - postgres.yml
   - service.yml
-  - postgres-init-dev-job.yml
-  - postgres-init-test-job.yml
-  - postgres-init-prod-job.yml
+  - postgres-init-job.yml
   - redis.yml
   - redis-service.yml
   - s3.yml
