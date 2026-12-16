@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${parameters['appname']}-db
+  namespace: ${parameters.namespace}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/instance: ${parameters['appname']}-db
+    apps.kubeblocks.io/component-name: postgresql
+    kubeblocks.io/role: primary
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
