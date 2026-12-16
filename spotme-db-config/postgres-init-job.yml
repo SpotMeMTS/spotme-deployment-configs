@@ -9,10 +9,10 @@ spec:
   backoffLimit: 10
   template:
     spec:
-      restartPolicy: Never
+      restartPolicy: OnFailure
       containers:
         - name: init
-          image: postgres:16-alpine
+          image: postgres:18-alpine
           env:
             - name: PGHOST
               value: ${parameters['appname']}-db
@@ -32,21 +32,17 @@ spec:
                   key: password
           command:
             - /bin/sh
-            - -ec
+            - -c
           args:
             - |
               set -eu
 
-              until pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE"; do
-                echo "Waiting for PostgreSQL..."
-                sleep 5
-              done
+              until pg_isready -h "$PGHOST" -U "$PGUSER" -d "$PGDATABASE" -t 5; do sleep 5; done
 
               for db in spotme_dev spotme_test spotme_prod; do
-                if ! psql --no-align --tuples-only --dbname postgres \
-                  --command "SELECT 1 FROM pg_database WHERE datname = '$db'" | grep -qx 1; then
-                  createdb --dbname postgres "$db"
-                fi
-
-                echo "Database ready: $db"
+                psql <<SQL
+              SELECT 'CREATE DATABASE $db'
+              WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$db')
+              \gexec
+              SQL
               done

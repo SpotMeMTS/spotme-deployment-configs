@@ -21,6 +21,51 @@ Use this skill when creating or modifying KubeBlocks-backed Kubernetes resources
 
 ## PostgreSQL
 
+For PostgreSQL database initialization Jobs, use `postgres:18-alpine`, `restartPolicy: OnFailure`, and idempotent `psql` statements with `\gexec`:
+
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${parameters['appname']}-postgres-init
+  namespace: ${parameters.namespace}
+  annotations:
+    strategy.spinnaker.io/recreate: "true"
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init
+          image: postgres:18-alpine
+          env:
+            - name: PGHOST
+              value: ${parameters['appname']}-db
+            - name: PGDATABASE
+              value: postgres
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: ${parameters['appname']}-db-postgresql-account-postgres
+                  key: username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ${parameters['appname']}-db-postgresql-account-postgres
+                  key: password
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              until pg_isready -h "$PGHOST" -U "$PGUSER" -d "$PGDATABASE" -t 5; do sleep 5; done
+              psql <<'SQL'
+              SELECT 'CREATE DATABASE spotme_dev'
+              WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'spotme_dev')
+              \gexec
+              SQL
+```
+
 Use the PostgreSQL cluster and primary-only NodePort pattern below.
 
 ```yaml
@@ -195,6 +240,22 @@ args:
 
 Use `restartPolicy: OnFailure` and reference the generated account Secret. The account Secret name and key names vary by KubeBlocks add-on version; verify the generated Secret in the target cluster.
 
+When a Job is installed in the same reconciliation as the KubeBlocks cluster, do not use a mandatory `secretKeyRef`. That blocks pod startup until the add-on creates the Secret. Mount the generated Secret as an optional projected volume and wait for the credential files inside the container:
+
+```yaml
+volumeMounts:
+  - name: minio-root-secret
+    mountPath: /var/run/secrets/minio
+    readOnly: true
+volumes:
+  - name: minio-root-secret
+    secret:
+      secretName: ${parameters['appname']}-s3-minio-account-root
+      optional: true
+```
+
+Then wait for `username` and `password` files before starting AWS CLI operations.
+
 Complete bucket initialization Jobs should use this structure:
 
 ```yaml
@@ -248,7 +309,7 @@ spec:
                 aws --endpoint-url "$endpoint" s3api create-bucket --bucket "$bucket"
 ```
 
-Use a two-replica MinIO cluster unless the deployment specifically requires a different count.
+Use a two-replica MinIO cluster. The current `minio-1.0.2` ComponentDefinition rejects fewer than 2 replicas with `replicas 1 out-of-limit [2, 32]`.
 
 ```yaml
 apiVersion: apps.kubeblocks.io/v1
