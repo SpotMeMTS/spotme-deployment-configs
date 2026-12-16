@@ -165,6 +165,89 @@ Rules:
 
 ## S3/MinIO
 
+For Kubernetes Jobs that initialize MinIO buckets or interact with S3-compatible storage, use:
+
+```yaml
+image: public.ecr.aws/aws-cli/aws-cli:latest
+```
+
+Prefer `aws s3` or `aws s3api` commands with an explicit `--endpoint-url` for MinIO Jobs.
+
+For MinIO bucket initialization Jobs, use path-style S3 addressing:
+
+```yaml
+command: ["/bin/sh", "-c"]
+args:
+  - |
+    set -eu
+    cat > /tmp/aws-config <<'AWS_CONFIG'
+    [default]
+    s3 =
+        addressing_style = path
+    AWS_CONFIG
+    export AWS_CONFIG_FILE=/tmp/aws-config
+
+    endpoint=http://${parameters['appname']}-s3:9000
+    until aws --endpoint-url "$endpoint" s3api list-buckets >/dev/null 2>&1; do
+      sleep 5
+    done
+```
+
+Use `restartPolicy: OnFailure` and reference the generated account Secret. The account Secret name and key names vary by KubeBlocks add-on version; verify the generated Secret in the target cluster.
+
+Complete bucket initialization Jobs should use this structure:
+
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${parameters['appname']}-s3-init-dev
+  namespace: ${parameters.namespace}
+  annotations:
+    strategy.spinnaker.io/recreate: "true"
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init
+          image: public.ecr.aws/aws-cli/aws-cli:latest
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: ${parameters['appname']}-s3-minio-account-root
+                  key: username
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ${parameters['appname']}-s3-minio-account-root
+                  key: password
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              cat > /tmp/aws-config <<'AWS_CONFIG'
+              [default]
+              s3 =
+                  addressing_style = path
+              AWS_CONFIG
+              export AWS_CONFIG_FILE=/tmp/aws-config
+
+              endpoint=http://${parameters['appname']}-s3:9000
+              bucket=spotme-dev
+
+              until aws --endpoint-url "$endpoint" s3api list-buckets >/dev/null 2>&1; do
+                sleep 5
+              done
+
+              aws --endpoint-url "$endpoint" s3api head-bucket --bucket "$bucket" 2>/dev/null || \
+                aws --endpoint-url "$endpoint" s3api create-bucket --bucket "$bucket"
+```
+
 Use a two-replica MinIO cluster unless the deployment specifically requires a different count.
 
 ```yaml

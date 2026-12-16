@@ -3,33 +3,49 @@ kind: Job
 metadata:
   name: ${parameters['appname']}-s3-init-prod
   namespace: ${parameters.namespace}
+  annotations:
+    strategy.spinnaker.io/recreate: "true"
 spec:
-  backoffLimit: 6
+  backoffLimit: 10
   template:
     spec:
-      restartPolicy: Never
+      restartPolicy: OnFailure
       containers:
         - name: minio-init
-          image: minio/mc:latest
+          image: public.ecr.aws/aws-cli/aws-cli:latest
           env:
-            - name: MC_HOST_spotme
-              value: http://$(MINIO_ACCESS_KEY):$(MINIO_SECRET_KEY)@${parameters['appname']}-s3:9000
-            - name: MINIO_ACCESS_KEY
+            - name: AWS_ACCESS_KEY_ID
               valueFrom:
                 secretKeyRef:
-                  name: ${parameters['appname']}-s3-minio-account-admin
+                  name: ${parameters['appname']}-s3-minio-account-root
                   key: username
-            - name: MINIO_SECRET_KEY
+            - name: AWS_SECRET_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
-                  name: ${parameters['appname']}-s3-minio-account-admin
+                  name: ${parameters['appname']}-s3-minio-account-root
                   key: password
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
           command:
             - /bin/sh
             - -ec
             - |
-              until mc ls spotme >/dev/null 2>&1; do
+              set -eu
+
+              cat > /tmp/aws-config <<'AWS_CONFIG'
+              [default]
+              s3 =
+                  addressing_style = path
+              AWS_CONFIG
+              export AWS_CONFIG_FILE=/tmp/aws-config
+
+              endpoint=http://${parameters['appname']}-s3:9000
+              bucket=spotme-prod
+
+              until aws --endpoint-url "$endpoint" s3api list-buckets >/dev/null 2>&1; do
                 echo "Waiting for MinIO..."
                 sleep 5
               done
-              mc mb --ignore-existing spotme/spotme-prod
+
+              aws --endpoint-url "$endpoint" s3api head-bucket --bucket "$bucket" 2>/dev/null ||
+                aws --endpoint-url "$endpoint" s3api create-bucket --bucket "$bucket"
