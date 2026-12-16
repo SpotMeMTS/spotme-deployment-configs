@@ -9,3 +9,10 @@ resources:
   - postgres-init-dev-job.yml
   - postgres-init-test-job.yml
   - postgres-init-prod-job.yml
+  - redis.yml
+  - redis-service.yml
+  - s3.yml
+  - s3-service.yml
+  - s3-init-dev-job.yml
+  - s3-init-test-job.yml
+  - s3-init-prod-job.yml

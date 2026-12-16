@@ -4,7 +4,7 @@ metadata:
   name: ${parameters['appname']}-db
   namespace: ${parameters.namespace}
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
     app.kubernetes.io/instance: ${parameters['appname']}-db
     apps.kubeblocks.io/component-name: postgresql

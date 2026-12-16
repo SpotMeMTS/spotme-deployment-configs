@@ -1,0 +1,27 @@
+apiVersion: apps.kubeblocks.io/v1
+kind: Cluster
+metadata:
+  name: ${parameters['appname']}-s3
+  namespace: ${parameters.namespace}
+spec:
+  terminationPolicy: DoNotTerminate
+  componentSpecs:
+    - name: minio
+      componentDef: minio
+      replicas: 1
+      resources:
+        requests:
+          cpu: "100m"
+          memory: "256Mi"
+        limits:
+          cpu: "500m"
+          memory: "512Mi"
+      volumeClaimTemplates:
+        - name: data
+          spec:
+            storageClassName: truenas-nfs
+            accessModes:
+              - ReadWriteOnce
+            resources:
+              requests:
+                storage: "15Gi"

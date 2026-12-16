@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${parameters['appname']}-s3-init-prod
+  namespace: ${parameters.namespace}
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: minio-init
+          image: minio/mc:latest
+          env:
+            - name: MC_HOST_spotme
+              value: http://$(MINIO_ACCESS_KEY):$(MINIO_SECRET_KEY)@${parameters['appname']}-s3:9000
+            - name: MINIO_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ${parameters['appname']}-s3-minio-account-admin
+                  key: username
+            - name: MINIO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ${parameters['appname']}-s3-minio-account-admin
+                  key: password
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              until mc ls spotme >/dev/null 2>&1; do
+                echo "Waiting for MinIO..."
+                sleep 5
+              done
+              mc mb --ignore-existing spotme/spotme-prod
