@@ -1,0 +1,144 @@
+spring:
+  application:
+     name: spotme-api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origin-patterns: "*"
+                allowed-methods: "*"
+                allow-credentials: true
+          routes:
+            - id: auth-svc-route
+              uri: ${AUTH_SVC_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/auth/**
+              filters:
+                - RewritePath=/api/auth(?<segment>.*), /api/v1/auth$\{segment}
+                - AddResponseHeader=X-Powered-By,SpotMe Gateway Service
+
+            - id: rest-svc-route
+              uri: ${REST_SVC_URL:http://localhost:8087}
+              predicates:
+                - Path=/rest/**
+              filters:
+                - RewritePath=/rest(?<segment>.*), $\{segment}
+                - AddResponseHeader=X-Powered-By,SpotMe Gateway Service
+
+            - id: auth-svc-base-route
+              uri: ${AUTH_SVC_URL:http://localhost:8087}
+              predicates:
+                - Path=/auth/**
+              filters:
+                - RewritePath=/auth(?<segment>.*), $\{segment}
+                - AddResponseHeader=X-Powered-By,SpotMe Gateway Service
+
+            - id: rest-swagger-docs
+              uri: ${REST_SVC_URL:http://localhost:8087}
+              predicates:
+                - Path=/rest-docs/**
+
+            - id: user-svc-route
+              uri: ${USER_SVC_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/user/**
+              filters:
+                - RewritePath=/api/user(?<segment>.*), /api/v1/user$\{segment}
+                - AddResponseHeader=X-Powered-By,SpotMe Gateway Service
+
+            - id: match-svc-route
+              uri: ${MATCH_SVC_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/match/**
+              filters:
+                - RewritePath=/api/match(?<segment>.*), /api/v1/match$\{segment}
+                - AddResponseHeader=X-Powered-By,SpotMe Gateway Service
+
+            - id: gym-svc-route
+              uri: ${GYM_SVC_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/gym/**
+              filters:
+                - RewritePath=/api/gym(?<segment>.*), /api/v1/gym$\{segment}
+                - AddResponseHeader=X-Powered-By,SpotMe Gateway Service
+
+            - id: friends-svc-route
+              uri: ${FRIENDS_SVC_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/friends/**
+              filters:
+                - RewritePath=/api/friends(?<segment>.*), /api/v1/friends\{segment}
+                - AddResponseHeader=X-Pow ered-By,SpotMe Gateway Service
+
+            - id: posts-route
+              uri: ${POSTS_ROUTE_URI:http://localhost:8086}
+              predicates:
+                - Path=/posts/**
+              filters:
+                - RewritePath=/info(?<segment>.*), /api/v1/info$\{segment}
+                - AddResponseHeader=X-Powered-By,SpotMe Gateway Service
+
+            - id: info-route
+              uri: http://localhost:8080
+              predicates:
+                - Path=/info**
+              filters:
+                - RewritePath=/info(?<segment>.*), /api/v1/info$\{segment}
+
+            - id: ui-svc-route
+              uri: ${UI_SVC_URL:http://localhost:3000}
+              order: 10000
+              predicates:
+                # Keep the gateway's Swagger UI resources accessible.
+                - Path=/, /{segment:^(?!swagger-ui$|webjars$).+}/**
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    config-url: /v3/api-docs/swagger-config
+    urls:
+      -   name: gateway-service
+          url: /v3/api-docs
+
+      -   name: auth-service
+          url: /auth/api-docs
+
+      -   name: rest-service
+          url: /rest/api-docs
+
+      -   name: user-service
+          url: /api-docs
+
+      -   name: match-service
+          url: /api-docs
+
+      -   name: gym-service
+          url: /api-docs
+
+      -   name: friends-service
+          url: /api-docs
+
+      -   name: posts-service
+          url: /api-docs
+
+      -   name: info-service
+          url: /api-docs
+#  api-docs:
+#    enabled: true
+#    path: /api-docs
+#  swagger-ui:
+#    enabled: true
+#    config-url: /api-docs
+  #  urls:
+  #    -   name: gateway-service
+  #        url:  /swagger-ui-custom.html
+  #    -   name: rest-service
+  #        url:  /rest/swagger-ui-custom.html
+server:
+  port: 8080
+
