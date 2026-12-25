@@ -1,0 +1,30 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ${appname}
+  namespace: ${namespace}
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+spec:
+  ingressClassName: public
+  rules:
+    - host: spotme-dev.mts-lab.net
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ${appname}
+                port:
+                  number: 8080
+    - host: ${parameters['clusterDomain']}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ${appname}
+                port:
+                  number: 8080
