@@ -6,10 +6,16 @@ metadata:
     strategy.spinnaker.io/versioned: 'false'
     strategy.spinnaker.io/recreate: 'true'
 data:
-  DB_URL: "jdbc:mysql://spotme-db-service.spotme-tes.svc.cluster.local/spotme_test?autoReconnect=true&useSSL=false&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
-  DB_BEHAVIOR: "update"
-  DB_DRIVER: "com.mysql.cj.jdbc.Driver"
-  DB_DIALECT: "org.hibernate.dialect.MySQLDialect"
+  DB_URL: "jdbc:postgresql://mts-db.magus.lab:30462,192.168.1.241:30462/spotme_test?sslmode=disable"
+  DB_BEHAVIOR: "validate"
+  DB_DRIVER: "org.postgresql.Driver"
+  DB_DIALECT: "org.hibernate.dialect.PostgreSQLDialect"
+  REDIS_HOST: "mts-db.magus.lab"
+  REDIS_FALLBACK_HOST: "192.168.1.241"
+  REDIS_PORT: "32028"
+  S3_ENDPOINT: "http://mts-db.magus.lab:31020"
+  S3_FALLBACK_ENDPOINT: "http://192.168.1.241:31020"
+  S3_BUCKET: "spotme-test"
   CUSTOM_PORT: "8080"
   REST_ORIGIN: https://rest-test.spot-me-app.com
   VITE_REST_ORIGIN: https://rest-test.spot-me-app.com

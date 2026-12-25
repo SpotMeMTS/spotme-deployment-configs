@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${appname}
+  namespace: ${namespace}
+  annotations:
+    strategy.spinnaker.io/versioned: "false"
+    strategy.spinnaker.io/recreate: "true"
+  labels:
+    app: ${appname}
+    type: front-end
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ${appname}
+  template:
+    metadata:
+      labels:
+        app: ${appname}
+        type: front-end
+    spec:
+      containers:
+        - name: ${appname}
+          image: app-image
+          ports:
+            - containerPort: 5173
+          envFrom:
+            - configMapRef:
+                name: spotme-config
+          volumeMounts:
+            - name: postgres-account
+              mountPath: /var/run/secrets/spotme/postgres
+              readOnly: true
+            - name: redis-account
+              mountPath: /var/run/secrets/spotme/redis
+              readOnly: true
+            - name: s3-account
+              mountPath: /var/run/secrets/spotme/s3
+              readOnly: true
+      imagePullSecrets:
+        - name: jfrog-dev
+      volumes:
+        - name: postgres-account
+          secret:
+            secretName: spotme-db-postgresql-account-postgres
+        - name: redis-account
+          secret:
+            secretName: spotme-redis-redis-account-default
+        - name: s3-account
+          secret:
+            secretName: spotme-s3-minio-account-root

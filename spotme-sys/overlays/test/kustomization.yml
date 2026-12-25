@@ -8,11 +8,8 @@ commonLabels:
   project: spotme
 
 resources:
-  - ../../base
   - namespace.yml
   - spotme-configmap.yml
-  - spotme-mysql-pv-test.yml
-  - spotme-mysql-pvc-test.yml
 
 # patches:
 

@@ -2,7 +2,13 @@ spring:
   config:
     import: optional:file:.env[.properties]
   mvc:
-    dispatch-options-request: true  
+    dispatch-options-request: true
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      username: ${REDIS_USERNAME}
+      password: ${REDIS_PASSWORD}
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -28,6 +34,14 @@ springdoc:
   swagger-ui:
     enabled: true 
     path: /swagger-ui-custom.html
+
+spotme:
+  storage:
+    endpoint: ${S3_ENDPOINT}
+    fallback-endpoint: ${S3_FALLBACK_ENDPOINT}
+    bucket: ${S3_BUCKET}
+    access-key: ${S3_USERNAME}
+    secret-key: ${S3_PASSWORD}
 
 env-props:
     environment: K8S

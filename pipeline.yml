@@ -1,0 +1,5 @@
+app: spotme-deployment-configs
+project: spotme
+stack: generic
+
+artifacts: []

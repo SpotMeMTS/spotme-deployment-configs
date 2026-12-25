@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${appname}
+  namespace: ${namespace}
+  annotations:
+    strategy.spinnaker.io/versioned: 'false'
+    strategy.spinnaker.io/recreate: 'true'
+  labels:
+    app: ${appname}
+    type: back-end
+spec:
+  template:
+    metadata:
+      name: ${appname}
+      labels:
+        app: ${appname}
+        type: back-end
+    spec:
+      containers:
+        - name: ${appname}
+          imagePullPolicy: Always
+          resources:
+            requests:
+              memory: "200Mi"
+              cpu: "200m"
+            limits:
+              memory: "500Mi"
+              cpu: "400m"
+      imagePullSecrets:
+        - name: jfrog-dev
