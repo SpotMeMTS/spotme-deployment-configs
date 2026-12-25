@@ -4,6 +4,7 @@ metadata:
   name: ${appname}
 spec:
   ports:
-    - port: 5173
-      targetPort: 5173
+    - name: http
+      port: 80
+      targetPort: 3000
       nodePort: 30073

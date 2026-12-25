@@ -24,7 +24,7 @@ spec:
         - name: ${appname}
           image: app-image
           ports:
-            - containerPort: 5173
+            - containerPort: 3000
           envFrom:
             - configMapRef:
                 name: spotme-config
