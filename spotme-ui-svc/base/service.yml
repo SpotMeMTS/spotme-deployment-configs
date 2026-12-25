@@ -1,10 +1,13 @@
 apiVersion: v1
 kind: Service
 metadata:
-    name: ${appname}
-    annotations:
-      strategy.spinnaker.io/recreate: 'true'
+  name: ${appname}
+  annotations:
+    strategy.spinnaker.io/recreate: "true"
 spec:
   type: NodePort
-  selector: 
+  selector:
     app: ${appname}
+  ports:
+    - port: 5173
+      targetPort: 5173

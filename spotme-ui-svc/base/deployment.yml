@@ -1,33 +1,32 @@
 apiVersion: apps/v1
-kind: ReplicaSet
+kind: Deployment
 metadata:
   name: ${appname}
   namespace: ${namespace}
   annotations:
-    strategy.spinnaker.io/versioned: 'false'
-    strategy.spinnaker.io/recreate: 'true'
+    strategy.spinnaker.io/versioned: "false"
+    strategy.spinnaker.io/recreate: "true"
   labels:
     app: ${appname}
-    type: back-end
+    type: front-end
 spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ${appname}
   template:
     metadata:
-      name: ${appname}
       labels:
         app: ${appname}
-        type: back-end
+        type: front-end
     spec:
       containers:
         - name: ${appname}
           image: app-image
           ports:
-            - containerPort: 8080
+            - containerPort: 5173
           envFrom:
             - configMapRef:
                 name: spotme-config
-            - secretRef:
-                name: spotme-db-secrets            
-  replicas: 1
-  selector:
-    matchLabels:
-      app: ${appname}
+      imagePullSecrets:
+        - name: jfrog-dev
