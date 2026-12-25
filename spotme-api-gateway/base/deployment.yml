@@ -5,11 +5,15 @@ metadata:
   namespace: ${namespace}
   annotations:
     strategy.spinnaker.io/versioned: 'false'
-    strategy.spinnaker.io/recreate: 'true'
   labels:
     app: ${appname}
     type: back-end
 spec:
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   template:
     metadata:
       name: ${appname}
