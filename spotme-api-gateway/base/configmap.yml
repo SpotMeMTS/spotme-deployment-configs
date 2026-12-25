@@ -13,4 +13,4 @@ data:
   FRIENDS_SVC_URL: http://spotme-friends-svc.spotme-${environment}.svc.cluster.local  
   AUTH_SVC_URL: http://spotme-auth-svc.spotme-${environment}.svc.cluster.local
   REST_SVC_URL: http://spotme-rest-svc.spotme-${environment}.svc.cluster.local
-  UI_SVC: http://spotme-ui-svc.spotme-${environment}.svc.cluster.local
+  UI_SVC_URL: http://spotme-web.spotme-${environment}.svc.cluster.local
