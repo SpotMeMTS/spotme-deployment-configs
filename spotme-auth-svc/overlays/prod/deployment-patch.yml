@@ -1,5 +1,5 @@
 apiVersion: apps/v1
-kind: ReplicaSet
+kind: Deployment
 metadata:
   name: ${appname}
   namespace: ${namespace}
@@ -27,10 +27,5 @@ spec:
             limits:
               memory: "500Mi"
               cpu: "400m"
-          envFrom:
-            - configMapRef:
-                name: spotme-config
-            - secretRef:
-                name: spotme-db-secrets
       imagePullSecrets:
         - name: jfrog-dev

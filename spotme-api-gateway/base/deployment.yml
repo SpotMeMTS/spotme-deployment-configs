@@ -1,5 +1,5 @@
 apiVersion: apps/v1
-kind: ReplicaSet
+kind: Deployment
 metadata:
   name: ${appname}
   namespace: ${namespace}
@@ -17,10 +17,6 @@ spec:
         app: ${appname}
         type: back-end
     spec:
-      volumes:
-          - name: ${parameters['appname']}-properties
-            configMap:
-              name: ${parameters['appname']}-properties
       containers:
         - name: ${appname}
           image: app-image
@@ -28,14 +24,17 @@ spec:
             - containerPort: 8080
           envFrom:
             - configMapRef:
-                name: ${parameters['appname']}-config
-            - secretRef:
-                name: spotme-db-secrets
+                name: ${appname}-config
           volumeMounts:
-          - name: ${parameters['appname']}-properties
-            mountPath: /config # The directory path inside the container
-            readOnly: true
-          # --- ADDED PROBES HERE ---
+            - name: postgres-account
+              mountPath: /var/run/secrets/spotme/postgres
+              readOnly: true
+            - name: redis-account
+              mountPath: /var/run/secrets/spotme/redis
+              readOnly: true
+            - name: s3-account
+              mountPath: /var/run/secrets/spotme/s3
+              readOnly: true
           readinessProbe:
             httpGet:
               path: /actuator
@@ -50,7 +49,19 @@ spec:
             initialDelaySeconds: 60 # Allow more time for initial startup
             periodSeconds: 10       # How often to perform the check
             failureThreshold: 5     # Number of consecutive failures before restarting
-            timeoutSeconds: 3                      
+            timeoutSeconds: 3
+      imagePullSecrets:
+        - name: jfrog-dev
+      volumes:
+        - name: postgres-account
+          secret:
+            secretName: spotme-db-postgresql-account-postgres
+        - name: redis-account
+          secret:
+            secretName: spotme-redis-redis-account-default
+        - name: s3-account
+          secret:
+            secretName: spotme-s3-minio-account-root
   replicas: 1
   selector:
     matchLabels:

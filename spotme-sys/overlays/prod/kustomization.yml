@@ -7,8 +7,5 @@ commonLabels:
   project: spotme
 
 resources:
-  - ../../base
   - namespace.yml
   - spotme-configmap.yml
-  - spotme-mysql-pv-prod.yml
-  - spotme-mysql-pvc-prod.yml

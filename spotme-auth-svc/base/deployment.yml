@@ -1,0 +1,111 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${appname}
+  namespace: ${namespace}
+  annotations:
+    strategy.spinnaker.io/versioned: 'false'
+    strategy.spinnaker.io/recreate: 'true'
+  labels:
+    app: ${appname}
+    type: back-end
+spec:
+  template:
+    metadata:
+      name: ${appname}
+      labels:
+        app: ${appname}
+        type: back-end
+    spec:
+      containers:
+        - name: ${appname}
+          image: app-image
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: ${parameters['appname']}-config
+          env:
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: spotme-db-postgresql-account-postgres
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: spotme-db-postgresql-account-postgres
+                  key: password
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: spotme-jwt-secrets
+                  key: jwt_secret
+            - name: REDIS_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: spotme-redis-redis-account-default
+                  key: username
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: spotme-redis-redis-account-default
+                  key: password
+            - name: S3_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: spotme-s3-minio-account-root
+                  key: username
+            - name: S3_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: spotme-s3-minio-account-root
+                  key: password
+          volumeMounts:
+            - name: ${parameters['appname']}-properties
+              mountPath: /config
+              readOnly: true
+            - name: postgres-account
+              mountPath: /var/run/secrets/spotme/postgres
+              readOnly: true
+            - name: redis-account
+              mountPath: /var/run/secrets/spotme/redis
+              readOnly: true
+            - name: s3-account
+              mountPath: /var/run/secrets/spotme/s3
+              readOnly: true
+          # --- ADDED PROBES HERE ---
+          readinessProbe:
+            httpGet:
+              path: /actuator
+              port: 8080
+            initialDelaySeconds: 60 # Time to wait before first readiness check
+            periodSeconds: 5        # How often to perform the check
+            timeoutSeconds: 3       # Timeout for the request
+          livenessProbe:
+            httpGet:
+              path: /actuator
+              port: 8080
+            initialDelaySeconds: 60 # Allow more time for initial startup
+            periodSeconds: 10       # How often to perform the check
+            failureThreshold: 5     # Number of consecutive failures before restarting
+            timeoutSeconds: 3
+      imagePullSecrets:
+        - name: jfrog-dev
+      volumes:
+        - name: ${parameters['appname']}-properties
+          configMap:
+            name: ${parameters['appname']}-properties
+        - name: postgres-account
+          secret:
+            secretName: spotme-db-postgresql-account-postgres
+        - name: redis-account
+          secret:
+            secretName: spotme-redis-redis-account-default
+        - name: s3-account
+          secret:
+            secretName: spotme-s3-minio-account-root
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ${appname}

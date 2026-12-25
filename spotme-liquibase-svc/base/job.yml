@@ -1,0 +1,46 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${appname}
+  namespace: ${namespace}
+  annotations:
+    strategy.spinnaker.io/recreate: "true"
+  labels:
+    app: ${appname}
+    type: database-migration
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: ${appname}
+        type: database-migration
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: jfrog-dev
+      containers:
+        - name: liquibase
+          image: app-image
+          imagePullPolicy: Always
+          env:
+            - name: DB_URL
+              value: jdbc:postgresql://mts-db.magus.lab:30462,192.168.1.241:30462/spotme_${environment}?sslmode=disable
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: spotme-db-postgresql-account-postgres
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: spotme-db-postgresql-account-postgres
+                  key: password
+          resources:
+            requests:
+              memory: 256Mi
+              cpu: 100m
+            limits:
+              memory: 512Mi
+              cpu: 500m

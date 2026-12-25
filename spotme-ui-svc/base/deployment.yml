@@ -28,5 +28,25 @@ spec:
           envFrom:
             - configMapRef:
                 name: spotme-config
+          volumeMounts:
+            - name: postgres-account
+              mountPath: /var/run/secrets/spotme/postgres
+              readOnly: true
+            - name: redis-account
+              mountPath: /var/run/secrets/spotme/redis
+              readOnly: true
+            - name: s3-account
+              mountPath: /var/run/secrets/spotme/s3
+              readOnly: true
       imagePullSecrets:
         - name: jfrog-dev
+      volumes:
+        - name: postgres-account
+          secret:
+            secretName: spotme-db-postgresql-account-postgres
+        - name: redis-account
+          secret:
+            secretName: spotme-redis-redis-account-default
+        - name: s3-account
+          secret:
+            secretName: spotme-s3-minio-account-root

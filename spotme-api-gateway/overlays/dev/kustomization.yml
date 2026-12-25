@@ -16,6 +16,6 @@ images:
     newName: ${image}
 
 patches:
-- replicaset-patch.yml 
-- service-patch.yml
+  - path: deployment-patch.yml
+  - path: service-patch.yml
 

@@ -1,5 +1,5 @@
 apiVersion: apps/v1
-kind: ReplicaSet
+kind: Deployment
 metadata:
   name: ${appname}
   namespace: ${namespace}
@@ -22,10 +22,13 @@ spec:
           imagePullPolicy: Always
           resources:
             requests:
-              memory: "200Mi"
-              cpu: "200m"
+              memory: "1000Mi"
+              cpu: "500m"
             limits:
-              memory: "500Mi"
-              cpu: "400m"
+              memory: "3000Mi"
+              cpu: "1000m"
+          envFrom:
+            - configMapRef:
+                name: spotme-config
       imagePullSecrets:
         - name: jfrog-dev
